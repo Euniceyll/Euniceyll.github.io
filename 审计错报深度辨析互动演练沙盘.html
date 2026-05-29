@@ -1,0 +1,293 @@
+html_content = """
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>审计错报深度辨析互动演练沙盘</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--primary-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 3px solid var(--accent-color);
+            padding-bottom: 10px;
+        }
+
+        h1 { margin: 0; color: var(--primary-color); font-size: 24px; }
+        .subtitle { color: #7f8c8d; font-size: 14px; }
+
+        .case-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .case-btn {
+            padding: 10px 20px;
+            border: none;
+            background: #dcdde1;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .case-btn.active {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        .main-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title::before {
+            content: "";
+            display: inline-block;
+            width: 4px;
+            height: 18px;
+            background: var(--accent-color);
+            margin-right: 10px;
+        }
+
+        .accounting-box {
+            background: #f8f9fa;
+            border: 1px dashed #ccd1d1;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .journal-entry {
+            font-family: 'Courier New', Courier, monospace;
+            background: #fff;
+            padding: 10px;
+            border-left: 4px solid var(--success-color);
+            margin-top: 10px;
+        }
+
+        .balance-tag {
+            display: inline-block;
+            background: var(--success-color);
+            color: white;
+            padding: 2px 8px;
+            font-size: 12px;
+            border-radius: 4px;
+            float: right;
+        }
+
+        .audit-finding {
+            background: #fff5f5;
+            border: 1px solid #feb2b2;
+            padding: 15px;
+            border-radius: 8px;
+            color: #c53030;
+            margin-bottom: 25px;
+        }
+
+        .quiz-area {
+            text-align: center;
+            padding: 20px;
+            background: #ebf8ff;
+            border-radius: 8px;
+        }
+
+        .option-btn {
+            display: block;
+            width: 100%;
+            margin: 10px 0;
+            padding: 12px;
+            border: 2px solid var(--accent-color);
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover {
+            background: #e1effe;
+        }
+
+        .feedback {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .feedback.correct { background: #def7ec; border: 1px solid #84e1bc; color: #03543f; }
+        .feedback.wrong { background: #fdf2f2; border: 1px solid #f8b4b4; color: #9b1c1c; }
+
+        .analysis-box {
+            margin-top: 15px;
+            font-size: 14px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+            padding-top: 10px;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>审计错报深度辨析互动演练沙盘</h1>
+        <p class="subtitle">—— 破除“账平即无错”的思维定式 ——</p>
+    </header>
+
+    <div class="case-selector">
+        <button class="case-btn active" onclick="switchCase(1)">案例一：消失的货物</button>
+        <button class="case-btn" onclick="switchCase(2)">案例二：消失的信用</button>
+        <button class="case-btn" onclick="switchCase(3)">案例三：以小见大</button>
+    </div>
+
+    <div id="content-area">
+        </div>
+</div>
+
+<script>
+    const cases = [
+        {
+            id: 1,
+            title: "案例一：消失的货物（跨期收入）",
+            companyAction: "12月30日，A公司为了完成KPI，对一批价值100万元的订单确认了销售收入。账面记录清晰，借贷完全平衡。",
+            journal: "借：应收账款 100万<br>贷：主营业务收入 100万<span class='balance-tag'>借贷已平</span>",
+            finding: "审计抽查物流单据发现：该批货物实际于次年1月4日才起运发货。根据准则，控制权尚未转移，本年不应确认收入。",
+            correctType: "事实错报",
+            analysis: "<b>为什么是事实错报？</b> 因为该错误是客观存在的、毋庸置疑的。货没发，收入就不该记。金额100万是非常确定的数字，管理层无法通过‘会计估计’来辩解。这种错报必须全额冲回。"
+        },
+        {
+            id: 2,
+            title: "案例二：消失的信用（坏账计提）",
+            companyAction: "B公司某客户欠款500万，已逾期半年。管理层认为客户只是暂时资金紧张，坚持按5%计提坏账，账面处理如下：",
+            journal: "借：信用减值损失 25万<br>贷：坏账准备 25万<span class='balance-tag'>借贷已平</span>",
+            finding: "审计通过公开信息查询：该客户已被列为‘失信被执行人’且申请破产清算。审计认为应按至少50%（250万）计提。双方对计提比例存在225万的差额。",
+            correctType: "判断错报",
+            analysis: "<b>为什么是判断错报？</b> 因为这涉及‘会计估计’。管理层和审计师对‘未来能不能收回钱’的看法不一致。这里没有唯一的标准答案，而是基于各自职业判断产生的差异。这通常需要通过沟通和补充证据来解决。"
+        },
+        {
+            id: 3,
+            title: "案例三：以小见大（存货抽样）",
+            companyAction: "C公司存货账面价值1000万元。会计账目记录严密，每笔采购和领用均已平账。",
+            journal: "存货总账余额：1000万元<br>（账面明细与总账完全相符）<span class='balance-tag'>账实平衡</span>",
+            finding: "审计师进行了抽样测试：抽取了100万元的样本，发现其中有10万元的错报。据此，审计师运用统计推断，认为整个1000万的存货中，可能存在100万元的潜在误差。",
+            correctType: "推断错报",
+            analysis: "<b>为什么是推断错报？</b> 因为100万这个数字不是审计师‘亲眼看到’的，而是通过样本误差率（10%）计算出来的‘宏观预测’。审计师不能要求会计按100万去调账（因为不知道具体哪笔错了），但必须以此评估财务报表是否整体存在重大风险。"
+        }
+    ];
+
+    let currentCase = cases[0];
+
+    function switchCase(id) {
+        currentCase = cases.find(c => c.id === id);
+        
+        // 更新按钮状态
+        document.querySelectorAll('.case-btn').forEach((btn, index) => {
+            if (index + 1 === id) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+
+        render();
+    }
+
+    function render() {
+        const html = `
+            <div class="main-card">
+                <div class="section-title">企业账面处理</div>
+                <div class="accounting-box">
+                    <p>${currentCase.companyAction}</p>
+                    <div class="journal-entry">
+                        ${currentCase.journal}
+                    </div>
+                </div>
+
+                <div class="section-title">审计发现</div>
+                <div class="audit-finding">
+                    <strong>CPA实地审计：</strong> ${currentCase.finding}
+                </div>
+
+                <div class="quiz-area">
+                    <p><strong>请根据以上情况，判断该错报所属类型：</strong></p>
+                    <button class="option-btn" onclick="checkAnswer('事实错报')">事实错报 (Factual Misstatements)</button>
+                    <button class="option-btn" onclick="checkAnswer('判断错报')">判断错报 (Judgmental Misstatements)</button>
+                    <button class="option-btn" onclick="checkAnswer('推断错报')">推断错报 (Projected Misstatements)</button>
+                </div>
+
+                <div id="feedback-panel" class="feedback">
+                    <strong id="result-text"></strong>
+                    <div class="analysis-box">
+                        ${currentCase.analysis}
+                    </div>
+                </div>
+            </div>
+        `;
+        document.getElementById('content-area').innerHTML = html;
+    }
+
+    function checkAnswer(userChoice) {
+        const panel = document.getElementById('feedback-panel');
+        const resultText = document.getElementById('result-text');
+        
+        panel.style.display = 'block';
+        
+        if (userChoice === currentCase.correctType) {
+            panel.className = 'feedback correct';
+            resultText.innerHTML = "✅ 回答正确！";
+        } else {
+            panel.className = 'feedback wrong';
+            resultText.innerHTML = `❌ 回答错误。这属于【${currentCase.correctType}】。`;
+        }
+        
+        // 滚动到反馈区
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // 初始渲染
+    render();
+</script>
+
+</body>
+</html>
+"""
+
+with open("审计错报互动演练沙盘.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
